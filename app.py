@@ -5,20 +5,21 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import LabelEncoder
 
 st.title("Customer Churn Prediction")
-st.write("Customer details ivvandi, vellipothado ledo chepthanu!")
+st.write("Enter customer details to predict churn.")
 
 @st.cache_resource
 def train_model():
     df = pd.read_csv("WA_Fn-UseC_-Telco-Customer-Churn.csv")
     df['TotalCharges'] = pd.to_numeric(df['TotalCharges'], errors='coerce')
-    df = df.dropna()
     df = df.drop(columns=['customerID'])
+    df = df.fillna(0)
     for col in df.columns:
         if df[col].dtype == 'object':
             le = LabelEncoder()
             df[col] = le.fit_transform(df[col].astype(str))
     X = df.drop('Churn', axis=1)
     y = df['Churn']
+    X = X.fillna(0)
     model = RandomForestClassifier(n_estimators=100, random_state=42)
     model.fit(X, y)
     return model, list(X.columns)
@@ -40,6 +41,6 @@ if st.button("Predict"):
             data[c] = total
     pred = model.predict(data)[0]
     if pred == 1:
-        st.error("Ee customer vellipoye chance ekkuva - Churn")
+        st.error("Prediction: Customer will Churn")
     else:
-        st.success("Ee customer undipoye chance ekkuva - No Churn")
+        st.success("Prediction: Customer will Not Churn")
