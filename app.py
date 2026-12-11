@@ -2,24 +2,22 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.preprocessing import LabelEncoder
 
 st.title("Customer Churn Prediction")
 st.write("Enter customer details to predict churn.")
 
-@st.cache_resource
 def train_model():
     df = pd.read_csv("WA_Fn-UseC_-Telco-Customer-Churn.csv")
-    df['TotalCharges'] = pd.to_numeric(df['TotalCharges'], errors='coerce')
     df = df.drop(columns=['customerID'])
+    df['TotalCharges'] = pd.to_numeric(df['TotalCharges'], errors='coerce')
+    df = df.replace([np.inf, -np.inf], np.nan)
     df = df.fillna(0)
-    for col in df.columns:
-        if df[col].dtype == 'object':
-            le = LabelEncoder()
-            df[col] = le.fit_transform(df[col].astype(str))
-    X = df.drop('Churn', axis=1)
-    y = df['Churn']
-    X = X.fillna(0)
+    df = pd.get_dummies(df, drop_first=True)
+    df = df.replace([np.inf, -np.inf], 0).fillna(0)
+    df = df.astype(float)
+    y = df['Churn_Yes'].astype(int)
+    X = df.drop(columns=['Churn_Yes'])
+    X = X.replace([np.inf, -np.inf], 0).fillna(0).astype(float)
     model = RandomForestClassifier(n_estimators=100, random_state=42)
     model.fit(X, y)
     return model, list(X.columns)
@@ -32,13 +30,13 @@ total = st.number_input("Total Charges", 0.0, 10000.0, 1000.0)
 
 if st.button("Predict"):
     data = pd.DataFrame([np.zeros(len(cols))], columns=cols)
-    for c in cols:
-        if c == 'tenure':
-            data[c] = tenure
-        if c == 'MonthlyCharges':
-            data[c] = monthly
-        if c == 'TotalCharges':
-            data[c] = total
+    if 'tenure' in data.columns:
+        data['tenure'] = tenure
+    if 'MonthlyCharges' in data.columns:
+        data['MonthlyCharges'] = monthly
+    if 'TotalCharges' in data.columns:
+        data['TotalCharges'] = total
+    data = data.fillna(0).astype(float)
     pred = model.predict(data)[0]
     if pred == 1:
         st.error("Prediction: Customer will Churn")
